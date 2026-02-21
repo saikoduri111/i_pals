@@ -1,0 +1,66 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Users Collection
+    // - Allow users to read their own profile.
+    // - Allow users to create their own profile (e.g., on signup).
+    // - Allow users to update their own profile (e.g., walletBalance).
+    match /users/{userId} {
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null; 
+    }
+
+    // Portfolios Subcollection (users/{userId}/portfolios/{stockSymbol})
+    // - Allow users to read, create, update, and delete documents in their own portfolio.
+    match /users/{userId}/portfolios/{stockSymbol} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Transactions Subcollection (users/{userId}/transactions/{transactionId})
+    // - Allow users to read and create documents in their own transaction history.
+    match /users/{userId}/transactions/{transactionId} {
+      allow read, create: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Nifty Prices Collection (nifty_prices/{dateString})
+    // - Allow any authenticated user to read stock prices.
+    // - Writing prices should be restricted to admin scripts.
+    match /nifty_prices/{dateString} {
+      allow read: if request.auth != null;
+    }
+
+    // Analyzed Stocks Collection
+    // - Allow any authenticated user to read the analysis data.
+    // - Writing should be restricted to admin scripts.
+    match /analyzed_stocks/{dateString} {
+      allow read: if request.auth != null;
+    }
+    
+    // Competitions Collection
+    // - Allow any authenticated user to read competitions.
+    // - Allow authenticated users to create competitions.
+    // - Writing participant data is handled in the subcollection.
+    match /competitions/{competitionId} {
+        allow read, create: if request.auth != null;
+        allow update: if request.auth != null; // For updating participant count etc.
+    }
+
+    // Competition Participants Subcollection
+    // - Allow authenticated users to join (create their own participant document).
+    // - Allow score updates (e.g., by a backend process or self-update).
+    match /competitions/{competitionId}/participants/{userId} {
+        allow create, update: if request.auth != null && request.auth.uid == userId;
+        allow read: if request.auth != null;
+    }
+    
+    // Butter Fly Effect Collection
+    // - Allow any authenticated user to read the analysis data.
+    // - Writing should be restricted to admin scripts.
+    match /butterfly_effect/{dateString} {
+        allow read: if request.auth != null;
+    }
+  }
+}
